@@ -1,7 +1,7 @@
 # Deploy Instonct on InstaBox (free microVM)
 
 This deployment adapts Instonct to an InstaBox Linux microVM with Docker available to the
-unprivileged account. It does **not** use `sudo`, `apt` on the host, or `systemd`.
+unprivileged account. It does **not** use `sudo`, host `apt`, or `systemd`.
 The Telegram channel uses outbound long polling, so the basic bot needs no public inbound
 port and no public webhook.
 
@@ -13,8 +13,9 @@ port and no public webhook.
   Docker volume mounted at `/data`.
 - Model: remote OpenAI-compatible API (Groq, OpenRouter, Cerebras, etc.). The 8 GiB VM
   is not intended to host a large local language model.
-- Chromium: installed in the agent image for browser-backed tasks. The lightweight
-  Lightpanda binary is optional and is not downloaded by this deployment.
+- Chromium and X11 utilities are installed for the remote-screen feature. Lightpanda is
+  downloaded opportunistically for x86_64 builds; browser MCP tasks report unavailable
+  if the upstream binary cannot be obtained.
 
 ## 1. Clone and prepare
 
@@ -41,7 +42,7 @@ Do not commit `.env`, paste credentials into issues, or expose them in logs.
 ## 2. Deploy
 
 ```sh
-./deploy.sh
+sh ./deploy.sh
 docker compose -f compose.yaml ps
 docker compose -f compose.yaml logs -f agent
 ```
