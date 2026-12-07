@@ -10,7 +10,7 @@ import subprocess
 import threading
 import time
 
-LIGHTPANDA = os.path.expanduser("~/lightpanda/lightpanda")
+LIGHTPANDA = os.environ.get("LIGHTPANDA_BIN", os.path.expanduser("~/lightpanda/lightpanda"))
 COOKIES = os.path.expanduser("~/bots/browser_cookies.json")
 WORKDIR = os.path.expanduser("~/recus")          # les telechargements et captures atterrissent ici
 IDLE = 600
@@ -22,7 +22,7 @@ class BrowserError(Exception):
 
 class Browser:
     def __init__(self, cookies=True):
-        self.cookies = cookies          # False : navigateur de veille, sans cookies (n'ecrase pas ceux du navigateur principal)
+        self.cookies = cookies
         self.lock = threading.RLock()
         self.p = None
         self.q = None
@@ -30,9 +30,10 @@ class Browser:
         self.last = 0.0
         threading.Thread(target=self._reaper, daemon=True).start()
 
-    # ---- vie du processus
     def _start(self):
         os.makedirs(WORKDIR, exist_ok=True)
+        if not os.path.isfile(LIGHTPANDA) or not os.access(LIGHTPANDA, os.X_OK):
+            raise BrowserError("Lightpanda is not installed; set LIGHTPANDA_BIN to its executable path")
         cmd = [LIGHTPANDA, "mcp"]
         if self.cookies:
             if os.path.exists(COOKIES):
@@ -84,7 +85,7 @@ class Browser:
                 return
             try:
                 if not kill:
-                    p.stdin.close()              # fermeture propre : le navigateur enregistre les cookies
+                    p.stdin.close()
                     p.wait(timeout=8)
             except Exception:
                 pass
@@ -105,7 +106,6 @@ class Browser:
                 finally:
                     self.lock.release()
 
-    # ---- appel d'un outil du navigateur
     def call(self, tool, timeout=60, **args):
         """Renvoie le texte de la reponse ; BrowserError si le navigateur signale une erreur."""
         with self.lock:
