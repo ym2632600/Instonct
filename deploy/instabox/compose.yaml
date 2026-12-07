@@ -29,9 +29,6 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       REDIS_DB: "0"
-      INSTONCT_ENV: /run/secrets/instonct.env
-    secrets:
-      - instonct.env
     volumes:
       - agent-data:/data
     depends_on:
@@ -45,10 +42,6 @@ services:
     cap_drop:
       - ALL
     networks: [agent]
-
-secrets:
-  instonct.env:
-    file: ./.env
 
 volumes:
   redis-data:
