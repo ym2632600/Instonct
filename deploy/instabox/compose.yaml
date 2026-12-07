@@ -1,0 +1,52 @@
+name: instonct
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000", "--maxmemory", "192mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 256m
+    networks: [agent]
+
+  agent:
+    build:
+      context: ../..
+      dockerfile: deploy/instabox/Dockerfile
+    image: instonct:instabox
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      HOME: /data
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+    volumes:
+      - agent-data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    mem_limit: 3g
+    cpus: 3.0
+    pids_limit: 256
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks: [agent]
+
+volumes:
+  redis-data:
+  agent-data:
+
+networks:
+  agent:
+    internal: false
